@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Neovrix Verify · 披露比率演示</title>
+<style>
+*{box-sizing:border-box}body{max-width:900px;margin:auto;padding:4%;font:16px/1.7 'Microsoft YaHei',sans-serif;background:#eef3f6;color:#132d43}main{background:white;padding:5%;border-radius:14px}h1,h2{line-height:1.35;margin:.55em 0}h1{font-size:32px}h2{font-size:22px}small{color:#09665d;font-weight:bold}p{color:#445f72}input,button{font:inherit;border:1px solid #96a9b8;padding:8px 12px;border-radius:6px;width:100%;margin-top:4px}button{background:#0c665e;color:white;cursor:pointer;width:auto}input:focus,button:focus{outline:3px solid #90d3cb}section{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(185px,1fr))}article{margin:24px 0;padding:14px 20px;border-left:4px solid #0c665e;background:#f4f8fa}b{font-size:21px}
+</style>
+<main><small>NEOVRIX VERIFY　/　虚构数据演示</small>
+<h1>一处金额校正，怎样影响毛利率？</h1>
+<p>示例原表披露营业收入 1,200 万元，营业成本 900 万元，毛利率 25.00%。把收入改为 1,250，观察重算差异。所有计算在当前页面完成。</p>
+<section>
+<label>营业收入（万元）<input id="income" inputmode="decimal" maxlength="18" value="1200"></label>
+<label>营业成本（万元）<input id="cost" inputmode="decimal" maxlength="18" value="900"></label>
+<label>披露毛利率（%）<input id="claim" inputmode="decimal" maxlength="18" value="25.00"></label>
+</section>
+<article aria-live="polite"><small>按披露小数位四舍五入</small><h2 id="result"></h2><span id="details"></span></article>
+<button id="change">收入改为 1,250 万元</button> <button id="reset">恢复示例</button>
+<p>计算公式为（营业收入 − 营业成本）÷ 营业收入 × 100%。差异需要进一步核对主体、期间、单位及取数位置。此页只演示非负金额下的单项计算，支持最多四位小数，不读取文件。</p>
+</main>
+<script>
+'use strict';
+const field=id=>document.getElementById(id);
+const inputs=['income','cost','claim'].map(field);
+function scaled(text){let [a,b='']=text.replace('-','').split('.');return BigInt(a+b.padEnd(4,'0'))*(text.startsWith('-')?-1n:1n)}
+function update(){
+ const [x,y,z]=inputs.map(el=>el.value.trim());
+ let result=field('result'),detail=field('details');
+ detail.textContent='';
+ if(![x,y].every(v=>/^\d{1,12}(?:\.\d{1,4})?$/.test(v))||! /^-?\d{1,12}(?:\.\d{1,4})?$/.test(z)){
+ result.textContent='待确认，请填写有效数字';return}
+ let a=scaled(x),b=scaled(y);
+ if(!a){result.textContent='待确认，营业收入为零';return}
+ let digits=(z.split('.')[1]||'').length,p=10n**BigInt(digits),num=(a-b)*100n*p;
+ let q=((num<0n?-num:num)*2n+a)/(2n*a);
+ let shown=(num<0n&&q?'-':'')+(q/p).toString()+(digits?'.'+(q%p).toString().padStart(digits,'0'):'');
+ result.textContent='重算毛利率 '+shown+'%　'+(scaled(shown)===scaled(z)?'相符':'有差异');
+ detail.textContent='当前输入的披露值为 '+z+'%，原表示例为 25.00%。';
+}
+inputs.forEach(el=>el.addEventListener('input',update));
+field('change').onclick=()=>{inputs[0].value='1250';update()};
+field('reset').onclick=()=>{inputs.forEach(el=>el.value=el.defaultValue);update()};
+update();
+</script></html>
